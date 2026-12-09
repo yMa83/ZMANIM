@@ -1,2 +1,29 @@
-# ZMANIM
-ZMANIM
+# Or Hayom — Zmanim
+
+Site statique en français inspiré du classeur `zmanim-PARIS.xls`. Les horaires sont calculés dans le navigateur avec [Hebcal](https://github.com/hebcal/hebcal-es6). Les calculs sont des approximations, et ne reproduisent pas nécessairement toutes les formules ou options du classeur.
+
+## Développement
+
+```sh
+npm install
+npm run dev
+npm run build
+```
+
+## Déploiement Netlify
+
+Importer ce dépôt dans Netlify. La commande de compilation est `npm run build` et le dossier publié est `dist` (également indiqués dans `netlify.toml`). Aucun serveur ou clé API n'est nécessaire.
+
+## Données et méthodes
+
+Le lieu personnalisé permet de rechercher une ville, d’utiliser la position GPS ou de saisir latitude, longitude, altitude et fuseau horaire IANA (avec changement d'heure automatique). La recherche transmet le nom de la ville à Open-Meteo ; la position GPS nécessite l’autorisation du navigateur et transmet les coordonnées à Open-Meteo pour obtenir fuseau et altitude. Ces fonctions nécessitent une connexion Internet et le GPS nécessite un contexte sécurisé (HTTPS ou localhost). Vérifiez les résultats avant de les enregistrer. Il est conservé dans le navigateur. Les horizons Est et Ouest personnalisés du classeur ne sont pas pris en charge. Les angles solaires ne sont pas ajustés en fonction de l'altitude ; les horaires fondés sur le lever et le coucher le sont.
+
+La page détaille les méthodes utilisées pour chaque horaire ; certaines sont des approximations des opinions du classeur et peuvent varier. Les horloges indiquent l'heure locale du lieu choisi. En régions polaires, les horaires incalculables sont affichés « — ». L'allumage de Chabbat est calculé 18 minutes avant le coucher, la sortie à 8,5°. Consultez votre autorité rabbinique pour la pratique.
+
+Les hilloulot proviennent de la feuille `Hilloulotes` du classeur et suivent la date hébraïque civile sélectionnée. En année non embolismique, les entrées d'Adar II sont associées à Adar ; les usages peuvent varier. Pour régénérer `src/hilloulot.json`, installer `xlrd` puis exécuter `python scripts/extract-hilloulot.py`.
+
+## Impression mensuelle
+
+Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Le mois peut être changé sans modifier la date affichée sur la page principale. Pour occuper une feuille, choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. Les heures sont volontairement compactes ; l'aperçu du navigateur permet de vérifier le résultat avant impression.
+
+Le sélecteur « עברית / Français » permet de changer la langue du site et de la feuille mensuelle imprimable. Le choix est conservé dans le navigateur. Les noms des hilloulot restent dans la transcription française du fichier d'origine.

@@ -1,0 +1,206 @@
+import { HDate, Location, Zmanim } from '@hebcal/core';
+import './style.css';
+import hilloulot from './hilloulot.json';
+import { translate, translateTree } from './i18n.js';
+
+let language = localStorage.getItem('zmanim-language') === 'he' ? 'he' : 'fr';
+const t = text => translate(text, language);
+const locale = () => language === 'he' ? 'he-IL' : 'fr-FR';
+const applyLanguage = () => {document.documentElement.lang = language; document.documentElement.dir = language === 'he' ? 'rtl' : 'ltr';};
+applyLanguage();
+
+const cities = {
+  Paris: [48.888, 2.375022, 'Europe/Paris'], Lyon: [45.764, 4.8357, 'Europe/Paris'], Marseille: [43.2965, 5.3698, 'Europe/Paris'], Strasbourg: [48.5734, 7.7521, 'Europe/Paris'], Toulouse: [43.6047, 1.4442, 'Europe/Paris'], Nice: [43.7102, 7.262, 'Europe/Paris'], Bordeaux: [44.8378, -0.5792, 'Europe/Paris'], Lille: [50.6292, 3.0573, 'Europe/Paris']
+};
+let custom;
+try { custom = JSON.parse(localStorage.getItem('zmanim-custom') || 'null'); } catch { custom = null; }
+const validZone = tz => { try { new Intl.DateTimeFormat('fr-FR', {timeZone:tz}); return true; } catch { return false; } };
+if (custom && typeof custom.name === 'string' && Number.isFinite(custom.lat) && Math.abs(custom.lat) <= 90 && Number.isFinite(custom.lon) && Math.abs(custom.lon) <= 180 && Number.isFinite(custom.elevation) && custom.elevation >= 0 && custom.elevation <= 10000 && validZone(custom.tz)) cities['Lieu personnalisé'] = [custom.lat,custom.lon,custom.tz,custom.elevation]; else custom = null;
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cityName = () => city === 'Lieu personnalisé' ? custom.name : city;
+let city = localStorage.getItem('zmanim-city'); if (!cities[city]) city = 'Paris';
+const todayString = () => new Intl.DateTimeFormat('en-CA', {timeZone:cities[city][2], year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let selected = todayString();
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d,12); };
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const move = (s, n) => {const d=parse(s); d.setDate(d.getDate()+n); return key(d)};
+const location = () => {const [lat,lon,tz,elevation=0]=cities[city]; return new Location(lat,lon,false,tz,cityName(),undefined,undefined,elevation)};
+const zman = s => new Zmanim(location(),parse(s),true);
+const time = value => value instanceof Date && !isNaN(value) ? new Intl.DateTimeFormat('fr-FR',{timeZone:cities[city][2],hour:'2-digit',minute:'2-digit'}).format(value) : '—';
+const dateLong = s => new Intl.DateTimeFormat(locale(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(parse(s));
+const short = s => new Intl.DateTimeFormat(locale(),{weekday:'short',day:'numeric',month:'short'}).format(parse(s)).replace('.','');
+const hebrew = s => new HDate(parse(s)).render(language === 'he' ? 'he' : 'fr');
+const icons = {dawn:'☼',sunrise:'↗',shema:'◷',midday:'✳',sunset:'↘',night:'✦'};
+const methods = [
+ ['dawn','Aube',"Alot haCha’har", z=>z.alotHaShachar(), 'Soleil à 16,1° sous l’horizon'],
+ ['sunrise','Lever du soleil','Nets ha’Hama',z=>z.sunrise(),'Début du jour solaire'],
+ ['shema','Fin du Chéma','Selon le Gaon de Vilna',z=>z.sofZmanShma(),'3 heures proportionnelles après le lever'],
+ ['midday','Milieu du jour','’Hatsot',z=>z.chatzot(),'Milieu de la journée solaire'],
+ ['sunset','Coucher du soleil','Chekia',z=>z.sunset(),'Fin du jour solaire'],
+ ['night','Tombée de la nuit','Tset haKokhavim',z=>z.tzeit(8.5),'Soleil à 8,5° sous l’horizon']
+];
+const offset = (date, minutes) => new Date(date.getTime() + minutes * 60000);
+const seasonalMinute = z => (z.sunset().getTime()-z.sunrise().getTime()) / 720 / 60000;
+const fullMethods = [
+ ['Début des korbanot','Soleil à −19,8°', z=>z.timeAtAngle(19.8,true)],
+ ['Aube · R. Posen','Soleil à −16,1°', z=>z.alotHaShachar()],
+ ['Aube · R. Ovadia','72 minutes saisonnières avant le lever', z=>offset(z.sunrise(),-72*seasonalMinute(z))],
+ ['Talith et téfilin · R. Posen','Soleil à −11°', z=>z.timeAtAngle(11,true)],
+ ['Talith et téfilin · R. Ovadia','66 minutes saisonnières avant le lever', z=>offset(z.sunrise(),-66*seasonalMinute(z))],
+ ['Lever du soleil','Horizon astronomique',z=>z.sunrise()],
+ ['Fin Chéma · M. Avraham / R. Posen','Journée de −16,1° à +16,1°',z=>z.sofZmanShmaMGA16Point1()],
+ ['Fin Chéma · M. Avraham / R. Ovadia','Journée prolongée de 72 minutes saisonnières',z=>offset(z.sunrise(),144*seasonalMinute(z))],
+ ['Fin Chéma · Gaon de Vilna','3 heures saisonnières',z=>z.sofZmanShma()],
+ ['Fin des bénédictions du Chéma','4 heures saisonnières · Gaon de Vilna',z=>z.sofZmanTfilla()],
+ ['Milieu du jour · Hatsot','Milieu du jour solaire',z=>z.chatzot()],
+ ['Min’ha guédola','6,5 heures saisonnières',z=>z.minchaGedola()],
+ ['Min’ha kétana','9,5 heures saisonnières',z=>z.minchaKetana()],
+ ['Plag hamin’ha · Gaon de Vilna','10,75 heures saisonnières',z=>z.plagHaMincha()],
+ ['Plag hamin’ha · M. Avraham','Journée prolongée de 72 minutes saisonnières',z=>offset(z.sunrise(),(10.75*72-72)*seasonalMinute(z))],
+ ['Coucher du soleil','Horizon astronomique',z=>z.sunset()],
+ ['Nuit des Guéonim · minutes','13,5 minutes saisonnières après le coucher',z=>offset(z.sunset(),13.5*seasonalMinute(z))],
+ ['Nuit des Guéonim · degrés','Soleil à −6°',z=>z.tzeit(6)],
+ ['Chéma du soir','Soleil à −7,5°',z=>z.tzeit(7.5)],
+ ['Fin de Chabbat','Soleil à −8,5°',z=>z.tzeit(8.5)],
+ ['Nuit · Rabbénou Tam / R. Ovadia','72 minutes saisonnières après le coucher',z=>offset(z.sunset(),72*seasonalMinute(z))],
+ ['Nuit · Rabbénou Tam / R. Posen','Soleil à −19,8°',z=>z.tzeit(19.8)]
+];
+const hourLength = z => { const mins=(z.sunset()-z.sunrise())/12/60000; return Number.isFinite(mins) ? `${Math.floor(mins)} min ${String(Math.round((mins%1)*60)).padStart(2,'0')} s` : '—'; };
+
+
+// The monthly sheet uses the same calculation functions and location as the daily view.
+const monthColumns = [
+  ['Kor.', 0], ['Aube P.', 1], ['Aube O.', 2], ['Tal. P.', 3], ['Tal. O.', 4],
+  ['Lever', 5], ['Chéma P.', 6], ['Chéma O.', 7], ['Chéma G.', 8], ['Bérakh.', 9],
+  ['Hatsot', 10], ['Min. G.', 11], ['Min. K.', 12], ['Plag G.', 13], ['Plag M.', 14],
+  ['Coucher', 15], ['Gué. min', 16], ['Gué. 6°', 17], ['Soir 7,5°', 18], ['Nuit 8,5°', 19],
+  ['R.T. O.', 20], ['R.T. P.', 21]
+];
+const monthLegend = 'Kor. : korbanot · P. : R. Posen · O. : R. Ovadia · Tal. : talith et téfilin · G. : Gaon de Vilna · M. : Maguen Avraham · Bérakh. : fin des bénédictions du Chéma · Min. : min’ha · Gué. : nuit des Guéonim · Soir : Chéma du soir · R.T. : Rabbénou Tam · All. : allumage (vendredi, −18 min) · H. temp. : heure saisonnière';
+function openMonth(initialMonth = selected.slice(0,7)) {
+  let month = initialMonth;
+  const view = document.querySelector('#month-view');
+  document.body.classList.add('month-open');
+  view.hidden = false;
+  const update = () => {
+    const [year,number] = month.split('-').map(Number);
+    const days = new Date(year,number,0).getDate();
+    const monthName = new Intl.DateTimeFormat(locale(),{month:'long',year:'numeric'}).format(new Date(year,number-1,1,12));
+    const [lat,lon,tz,elevation=0] = cities[city];
+    const rows=Array.from({length:days},(_,i)=>{
+      const date = `${month}-${String(i+1).padStart(2,'0')}`;
+      const d=parse(date), z=zman(date);
+      const dateLabel=new Intl.DateTimeFormat(locale(),{weekday:'short',day:'2-digit'}).format(d).replace('.','');
+      const times=monthColumns.map(([,index])=>`<td>${time(fullMethods[index][2](z))}</td>`).join('');
+      const mins=(z.sunset()-z.sunrise())/12/60000;
+      const roundedMins=Math.round(mins);
+      const temporal=Number.isFinite(roundedMins) ? `${String(Math.floor(roundedMins/60)).padStart(2,'0')}:${String(roundedMins%60).padStart(2,'0')}` : '—';
+      return `<tr class="${d.getDay()===6?'month-saturday':''}"><th scope="row">${dateLabel}</th><td class="month-hebrew">${escapeHtml(hebrew(date))}</td>${times}<td>${d.getDay()===5?time(z.sunsetOffset(-18)):'—'}</td><td>${temporal}</td></tr>`;
+    }).join('');
+    view.innerHTML = `<div class="month-toolbar"><button id="month-language" class="language-button" type="button">${language === 'he' ? 'Français' : 'עברית'}</button><button id="month-close" type="button">← Retour aux horaires</button><div class="month-switcher"><button id="month-prev" type="button" aria-label="Mois précédent">←</button><label>Mois <input id="month-picker" type="month" value="${month}"></label><button id="month-next" type="button" aria-label="Mois suivant">→</button></div><button id="month-print" class="month-print-button" type="button">⎙ Imprimer le mois</button></div><p class="month-tip">Pour remplir la page : choisissez le format A4 paysage, une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur. Faites défiler le tableau horizontalement sur petit écran.</p><div class="month-paper"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${monthColumns.map(([label,index])=>`<th scope="col" title="${fullMethods[index][0]} · ${fullMethods[index][1]}">${label}</th>`).join('')}<th scope="col">All.</th><th scope="col">H. temp.</th></tr></thead><tbody>${rows}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></div>`;
+    translateTree(view, language);
+    document.querySelector('#month-language').onclick=()=>{language=language==='fr'?'he':'fr'; localStorage.setItem('zmanim-language',language); applyLanguage(); render(); openMonth(month)};
+    document.querySelector('#month-close').onclick=()=>{view.hidden=true;document.body.classList.remove('month-open');document.querySelector('#open-month').focus()};
+    document.querySelector('#month-print').onclick=()=>window.print();
+    document.querySelector('#month-picker').onchange=e=>{if(e.target.value){month=e.target.value;update()}};
+    const changeMonth = n => {const d=new Date(year,number-1+n,1,12); month=key(d).slice(0,7);update()};
+    document.querySelector('#month-prev').onclick=()=>changeMonth(-1);
+    document.querySelector('#month-next').onclick=()=>changeMonth(1);
+  };
+  update();
+  view.scrollIntoView({block:'start'});
+}
+
+function render(){
+ const z=zman(selected), hd=new HDate(parse(selected)), hillMonth = hd.getMonth() === 12 && !hd.isLeapYear() ? 13 : hd.getMonth(), hills=hilloulot.filter(h=>h.month===hillMonth && h.day===hd.getDate()), fri=move(selected,parse(selected).getDay()===6 ? -1 : (5-parse(selected).getDay()+7)%7), sat=move(fri,1);
+ const cards=methods.map(([icon,title,he,fn,desc],i)=>`<article class="time-card"><div class="card-top"><span class="card-icon ${i===4?'orange':''}">${icons[icon]}</span><span class="card-num">0${i+1}</span></div><div><p class="card-label">${title}</p><p class="card-sub">${he}</p></div><div class="card-bottom"><strong>${time(fn(z))}</strong><span>${desc}</span></div></article>`).join('');
+ const rows=Array.from({length:7},(_,i)=>{const day=move(selected,i), q=zman(day);return `<tr class="${i===0?'selected-row':''}"><td><span class="day-name">${short(day)}</span>${i===0?'<span class="today-tag">Sélectionné</span>':''}</td><td>${time(q.alotHaShachar())}</td><td>${time(q.sunrise())}</td><td>${time(q.sofZmanShma())}</td><td>${time(q.chatzot())}</td><td>${time(q.sunset())}</td><td>${time(q.tzeit(8.5))}</td></tr>`}).join('');
+ document.querySelector('#app').innerHTML=`<header class="topbar"><a class="brand" href="#top" aria-label="Or Hayom accueil"><span class="brand-mark">✳</span><span>or hayom<small>LES HORAIRES DU JOUR</small></span></a><nav><a class="active" href="#horaires">Horaires</a><a href="#semaine">Cette semaine</a><a href="#hilloulot">Hilloulot</a><a href="#methode">À propos</a></nav><div class="header-actions"><button id="language-toggle" class="language-button" type="button" aria-label="${language === 'he' ? 'Passer en français' : 'מעבר לעברית'}">${language === 'he' ? 'Français' : 'עברית'}</button><div class="header-right"><span class="live-dot"></span> VOTRE TEMPS, EN LUMIÈRE</div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Activer le mode sombre" aria-pressed="false">☾ <span>Mode sombre</span></button></div></header>
+ <main id="top"><section class="hero"><div class="hero-content"><div class="eyebrow"><span class="eyebrow-line"></span> UN REPÈRE POUR CHAQUE JOUR</div><h1>Le temps de<br><em>l’essentiel.</em></h1><p>Retrouvez les horaires qui rythment votre journée, calculés avec précision pour votre ville.</p><a href="#horaires" class="hero-link">Voir les horaires <span>↘</span></a></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="sun"></div><div class="horizon"></div><div class="art-label">LE JOUR SE LÈVE <span>✳</span></div></div><span class="hero-index">01 / LES ZMANIM</span></section>
+ <section id="horaires" class="content"><div class="section-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> VOTRE JOURNÉE</div><h2>Les horaires du jour<span class="period">.</span></h2><p class="section-desc">Tous vos repères, du lever à la tombée de la nuit.</p></div><div class="controls"><label class="control"><span>⌖ &nbsp; VILLE</span><select id="city">${Object.keys(cities).map(c=>`<option value="${c}" ${c===city?'selected':''}>${c}</option>`).join('')}</select></label><label class="control date-control"><span>▦ &nbsp; DATE</span><input id="date" type="date" value="${selected}" aria-label="Choisir une date"></label><button class="configure" id="open-config">⚙ Configurer le lieu</button><button class="month-open-button" id="open-month">▦ Mode mois / imprimer</button></div></div>
+ <div class="date-strip"><div><span class="date-symbol">✳</span><span class="date-text">${dateLong(selected)}</span><span class="date-divider"></span><span class="hebrew">${hebrew(selected)}</span></div><div class="date-actions"><button id="prev" aria-label="Jour précédent">←</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Jour suivant">→</button></div></div>
+ <div class="cards">${cards}</div><p class="note"><span>ⓘ</span> ${language==='he' ? `הזמנים מחושבים עבור ${escapeHtml(cityName())}, לפי השעה המקומית. השיטות והמנהגים עשויים להשתנות.` : `Horaires calculés pour ${escapeHtml(cityName())}, heure locale. Les usages et méthodes de calcul peuvent varier.`}</p>
+ <div class="shabbat"><div class="shabbat-icon">✦</div><div class="shabbat-copy"><span class="shabbat-kicker">UN MOMENT À PART</span><h3>À l’approche de Chabbat</h3><p>${language==='he' ? `זמני יום שישי ${new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long'}).format(parse(fri))} עד שבת ${new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long'}).format(parse(sat))} ב־${escapeHtml(cityName())}.` : `Les horaires du vendredi ${new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long'}).format(parse(fri))} au samedi ${new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long'}).format(parse(sat))} à ${escapeHtml(cityName())}.`}</p></div><div class="shabbat-times"><div><small>ALLUMAGE · VENDREDI</small><strong>${time(zman(fri).sunsetOffset(-18))}</strong><span>18 min avant le coucher</span></div><div><small>SORTIE · SAMEDI</small><strong>${time(zman(sat).tzeit(8.5))}</strong><span>Nuit à 8,5°</span></div></div></div>
+ </section><section id="semaine" class="weekly content"><div class="weekly-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> POUR ANTICIPER</div><h2>Les 7 prochains jours<span class="period">.</span></h2><p class="section-desc">Une semaine de repères, en un coup d’œil.</p></div><span class="week-location">⌖ &nbsp; ${escapeHtml(cityName())}</span></div><div class="table-wrap"><table><thead><tr><th>JOUR</th><th>AUBE</th><th>LEVER</th><th>FIN CHÉMA</th><th>’HATSOT</th><th>COUCHER</th><th>NUIT</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+ <section class="content detailed" id="details"><div class="eyebrow"><span class="eyebrow-line"></span> TOUTES LES OPINIONS</div><h2>Horaires détaillés<span class="period">.</span></h2><p class="section-desc">${language==='he' ? `ליום ${dateLong(selected)} · שעה זמנית: ${hourLength(z)}. זמן שאינו זמין מסומן במקף.` : `Pour le ${dateLong(selected)} · heure saisonnière : ${hourLength(z)}. Les horaires indisponibles sont indiqués par un tiret.`}</p><div class="details-grid">${fullMethods.map(([label,description,fn])=>`<div class="detail-row"><div><strong>${label}</strong><span>${description}</span></div><b>${time(fn(z))}</b></div>`).join('')}<div class="detail-row"><div><strong>Allumage des bougies</strong><span>Vendredi uniquement · 18 minutes avant le coucher</span></div><b>${parse(selected).getDay()===5 ? time(z.sunsetOffset(-18)) : '—'}</b></div></div><p class="note">Les définitions sont des approximations documentées ; elles ne reproduisent pas nécessairement les formules exactes du classeur.</p></section>
+ <section id="hilloulot" class="content hill-section"><div class="eyebrow"><span class="eyebrow-line"></span> MÉMOIRE ET TRANSMISSION</div><h2>Hilloulot du jour<span class="period">.</span></h2><p class="section-desc">${hebrew(selected)} · ${language==='he' ? 'הנתונים מתוך גיליון ההילולות בקובץ המקורי; השמות מוצגים בתעתיק המקורי.' : 'Données issues de la feuille Hilloulotes du classeur.'}</p><div class="hill-list">${hills.length ? hills.map(h=>`<div><span>✦</span>${escapeHtml(h.name)}</div>`).join('') : '<p>Aucune hilloula indiquée pour cette date dans le classeur.</p>'}</div><p class="note">En année non embolismique, les entrées d’Adar II sont affichées en Adar. Les usages de commémoration peuvent varier.</p></section>
+ <dialog id="config-dialog"><form id="config-form"><div class="dialog-heading"><div><div class="eyebrow">VOTRE LOCALISATION</div><h2>Configurer le lieu<span class="period">.</span></h2></div><button type="button" id="close-config" aria-label="Fermer">✕</button></div><p>Recherchez une ville, utilisez votre position GPS ou renseignez les coordonnées manuellement. Vérifiez les informations avant de les enregistrer.</p><div class="location-tools"><div class="search-line"><label for="place-search">Rechercher une ville</label><div><input id="place-search" type="search" placeholder="Ex. Jérusalem, Paris…" autocomplete="off"><button type="button" id="search-place">Rechercher</button></div></div><button type="button" id="use-gps">⌖ Utiliser ma position GPS</button><p class="privacy-note">La recherche envoie le nom de la ville à Open-Meteo. Pour le GPS, votre navigateur demande votre autorisation et transmet les coordonnées à Open-Meteo pour déterminer le fuseau horaire et l’altitude.</p><p id="location-status" role="status" aria-live="polite"></p><div id="search-results" class="search-results"></div></div><div class="form-grid"><label>Nom du lieu<input name="name" required maxlength="80" value="${escapeHtml(custom?.name || cityName())}"></label><label>Latitude (−90 à 90)<input name="lat" type="number" min="-90" max="90" step="any" required value="${custom?.lat ?? cities[city][0]}"></label><label>Longitude (−180 à 180)<input name="lon" type="number" min="-180" max="180" step="any" required value="${custom?.lon ?? cities[city][1]}"></label><label>Altitude en mètres<input name="elevation" type="number" min="0" max="10000" step="any" required value="${custom?.elevation ?? cities[city][3] ?? 0}"></label><label class="full">Fuseau horaire IANA<input name="tz" required value="${escapeHtml(custom?.tz || cities[city][2])}" placeholder="Europe/Paris"><small>Exemples : Europe/Paris, Asia/Jerusalem, America/New_York. Le changement d’heure est automatique.</small></label></div><p class="note">Les horizons Est et Ouest personnalisés du classeur ne sont pas pris en charge. L’altitude agit sur les horaires fondés sur le lever et le coucher, pas sur les angles solaires.</p><p id="config-error" role="alert"></p><button class="save-config" type="submit">Enregistrer le lieu</button></form></dialog>
+ <section id="methode" class="method content"><div><div class="eyebrow"><span class="eyebrow-line"></span> BON À SAVOIR</div><h2>Un peu de lumière<br><em>sur nos calculs.</em></h2></div><div><p>Les horaires sont calculés à partir de la position du soleil avec la bibliothèque Hebcal, à l’altitude choisie (zéro par défaut). Le Chéma suit l’opinion du Gaon de Vilna ; l’aube est calculée à 16,1° et la nuit à 8,5°.</p><p>Ces horaires peuvent différer du fichier Excel d’origine ou des usages de votre communauté. Pour toute décision religieuse, rapprochez-vous de votre autorité rabbinique.</p></div></section></main><footer><a class="brand footer-brand" href="#top"><span class="brand-mark">✳</span><span>or hayom<small>LES HORAIRES DU JOUR</small></span></a><span>Un peu de clarté, chaque jour.</span><a href="#top">REMONTER ↑</a></footer><section id="month-view" class="month-view" hidden aria-label="Horaires mensuels"></section>`;
+ translateTree(document.querySelector('#app'), language);
+ document.querySelector('#language-toggle').onclick=()=>{language=language==='fr'?'he':'fr'; localStorage.setItem('zmanim-language',language); applyLanguage(); render()};
+ const themeButton=document.querySelector('#theme-toggle');
+ const syncThemeButton=()=>{const dark=document.documentElement.dataset.theme==='dark'; themeButton.setAttribute('aria-pressed',String(dark)); themeButton.setAttribute('aria-label',dark ? t('Activer le mode clair') : t('Activer le mode sombre')); themeButton.innerHTML=dark ? `☀ <span>${t('Mode clair')}</span>` : `☾ <span>${t('Mode sombre')}</span>`;};
+ syncThemeButton();
+ themeButton.onclick=()=>{const next=document.documentElement.dataset.theme==='dark' ? 'light' : 'dark'; document.documentElement.dataset.theme=next; try {localStorage.setItem('zmanim-theme',next)} catch {} syncThemeButton();};
+ document.querySelector('#open-month').onclick=()=>openMonth();
+ const dialog=document.querySelector('#config-dialog');
+ document.querySelector('#open-config').onclick=()=>dialog.showModal();
+ document.querySelector('#close-config').onclick=()=>dialog.close();
+ const form=document.querySelector('#config-form');
+ const status=document.querySelector('#location-status');
+ const results=document.querySelector('#search-results');
+ let requestId=0;
+ const fillLocation = place => {
+   form.elements.name.value=place.name;
+   form.elements.lat.value=Number(place.latitude).toFixed(6);
+   form.elements.lon.value=Number(place.longitude).toFixed(6);
+   form.elements.elevation.value=Number.isFinite(place.elevation) && place.elevation >= 0 && place.elevation <= 10000 ? Math.round(place.elevation) : 0;
+   form.elements.tz.value=place.timezone;
+   results.replaceChildren();
+   status.textContent=t('Lieu renseigné. Vérifiez les informations puis cliquez sur « Enregistrer le lieu ».');
+ };
+ const getJson = async url => { const response=await fetch(url); if(!response.ok) throw new Error('Service indisponible'); return response.json(); };
+ const searchPlace = async () => {
+   const query=document.querySelector('#place-search').value.trim();
+   const id=++requestId; results.replaceChildren();
+   if(query.length<2){status.textContent=t('Saisissez au moins deux caractères pour rechercher une ville.');return;}
+   status.textContent=t('Recherche en cours…');
+   try {
+     const params=new URLSearchParams({name:query,count:'10',language:language,format:'json'});
+     const data=await getJson('https://geocoding-api.open-meteo.com/v1/search?'+params);
+     if(id!==requestId || !dialog.open) return;
+     const places=(data.results || []).filter(p=>Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && p.timezone && validZone(p.timezone));
+     if(!places.length){status.textContent=t('Aucun lieu trouvé. Essayez une autre recherche ou saisissez les coordonnées manuellement.');return;}
+     status.textContent=t('Sélectionnez un résultat :');
+     for(const place of places){
+       const button=document.createElement('button'); button.type='button';
+       button.textContent=[place.name,place.admin1,place.country].filter(Boolean).join(' · ');
+       button.addEventListener('click',()=>{requestId++;fillLocation({...place,name:[place.name,place.admin1,place.country].filter(Boolean).join(', ').slice(0,80)})});
+       results.append(button);
+     }
+   } catch { if(id===requestId && dialog.open) status.textContent=t('Recherche indisponible. Vérifiez votre connexion ou saisissez les coordonnées manuellement.'); }
+ };
+ document.querySelector('#search-place').onclick=searchPlace;
+ document.querySelector('#place-search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}};
+ document.querySelector('#use-gps').onclick=()=>{
+   const id=++requestId; results.replaceChildren();
+   if(!navigator.geolocation){status.textContent=t('La géolocalisation n’est pas disponible dans ce navigateur.');return;}
+   status.textContent=t('Autorisez la localisation dans votre navigateur…');
+   navigator.geolocation.getCurrentPosition(async position=>{
+     if(id!==requestId || !dialog.open) return;
+     status.textContent=t('Position reçue, recherche du fuseau horaire…');
+     try {
+       const {latitude,longitude}=position.coords;
+       const params=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),timezone:'auto',current:'temperature_2m'});
+       const data=await getJson('https://api.open-meteo.com/v1/forecast?'+params);
+       if(id!==requestId || !dialog.open) return;
+       if(!data.timezone || !validZone(data.timezone)) throw new Error('Fuseau indisponible');
+       fillLocation({name:'Ma position GPS',latitude,longitude,timezone:data.timezone,elevation:data.elevation});
+     } catch {if(id===requestId && dialog.open) { form.elements.name.value='Ma position GPS'; form.elements.lat.value=position.coords.latitude.toFixed(6); form.elements.lon.value=position.coords.longitude.toFixed(6); form.elements.tz.value=''; status.textContent=t('Position obtenue, mais fuseau horaire indisponible. Renseignez le fuseau et l’altitude manuellement.'); }}
+   }, error=>{if(id===requestId && dialog.open) status.textContent=error.code===1 ? t('Accès à la position refusé. Autorisez-le dans votre navigateur ou recherchez une ville.') : t('Position indisponible. Réessayez ou recherchez une ville.');}, {enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+ };
+ dialog.addEventListener('close',()=>{requestId++;});
+ document.querySelector('#config-form').onsubmit=e=>{ e.preventDefault(); const f=new FormData(e.currentTarget); const next={name:String(f.get('name')).trim(),lat:Number(f.get('lat')),lon:Number(f.get('lon')),elevation:Number(f.get('elevation')),tz:String(f.get('tz')).trim()}; if(!next.name || !validZone(next.tz)){document.querySelector('#config-error').textContent=t('Indiquez un nom et un fuseau horaire IANA valide.');return} custom=next; cities['Lieu personnalisé']=[next.lat,next.lon,next.tz,next.elevation]; city='Lieu personnalisé'; localStorage.setItem('zmanim-custom',JSON.stringify(next)); localStorage.setItem('zmanim-city',city); render(); };
+ document.querySelector('#city').onchange=e=>{city=e.target.value; localStorage.setItem('zmanim-city',city);render()};
+ document.querySelector('#date').onchange=e=>{if(e.target.value){selected=e.target.value;render()}};
+ document.querySelector('#prev').onclick=()=>{selected=move(selected,-1);render()}; document.querySelector('#next').onclick=()=>{selected=move(selected,1);render()}; document.querySelector('#today').onclick=()=>{selected=todayString();render()};
+}
+render();
+
+const themePreference=window.matchMedia('(prefers-color-scheme: dark)');
+themePreference.addEventListener('change', event => {
+  try { if (localStorage.getItem('zmanim-theme')) return; } catch { return; }
+  document.documentElement.dataset.theme=event.matches ? 'dark' : 'light';
+  const button=document.querySelector('#theme-toggle');
+  if (button) { const dark=event.matches; button.setAttribute('aria-pressed',String(dark)); button.setAttribute('aria-label',dark ? t('Activer le mode clair') : t('Activer le mode sombre')); button.innerHTML=dark ? `☀ <span>${t('Mode clair')}</span>` : `☾ <span>${t('Mode sombre')}</span>`; }
+});
