@@ -1,0 +1,81 @@
+name: Build mobile apps
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+permissions:
+  contents: read
+jobs:
+  android:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify Android SDK and install required packages
+        run: |
+          test -n "$ANDROID_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: npm test
+      - name: Build web app with revision
+        run: npm run build
+        env:
+          VITE_BUILD_REVISION: ${{ github.sha }}
+      - run: npx cap sync android
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Or-Hayom-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+  ios:
+    name: iOS unsigned IPA for LiveContainer
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build web app with revision
+        run: npm run build
+        env:
+          VITE_BUILD_REVISION: ${{ github.sha }}
+      - run: npx cap sync ios
+      - name: Build iOS app without signing
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/or-hayom-build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Verify packaged web assets match this build
+        run: |
+          APP_PUBLIC="$RUNNER_TEMP/or-hayom-build/Build/Products/Release-iphoneos/App.app/public"
+          test -f "$APP_PUBLIC/index.html"
+          find dist -type f -print0 | while IFS= read -r -d '' file; do
+            cmp "$file" "$APP_PUBLIC/${file#dist/}" || exit 1
+          done
+          grep -Fq "$GITHUB_SHA" "$APP_PUBLIC"/assets/index-*.js
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$RUNNER_TEMP/or-hayom-build/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ipa/Payload/App.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/Or-Hayom-LiveContainer-${GITHUB_SHA:0:7}-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Or-Hayom-iOS-unsigned-IPA
+          path: Or-Hayom-LiveContainer-*-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
