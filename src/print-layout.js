@@ -20,3 +20,33 @@ export const printGroups = [
  {he:'שעה זמנית',fr:'Heure saisonnière',cols:[[28,'']]},
 ];
 export const printGroupPages = [printGroups.slice(0,7),printGroups.slice(7)];
+
+/** Keep headings in their original order and omit empty groups. */
+export function selectPrintGroups(indices, groups = printGroups) {
+  const wanted = new Set(indices);
+  return groups.map(group => ({...group, cols:group.cols.filter(([index])=>wanted.has(index))}))
+    .filter(group=>group.cols.length > 0);
+}
+
+/** Balance across two pages without splitting a group; one group uses one page. */
+export function splitPrintGroups(groups) {
+  if (groups.length < 2) return groups.length ? [groups] : [];
+  const total=groups.reduce((sum,g)=>sum+g.cols.length,0);
+  let count=0, best=1, distance=Infinity;
+  for(let i=1;i<groups.length;i++) {
+    count+=groups[i-1].cols.length;
+    const delta=Math.abs(total-2*count);
+    if(delta<distance){distance=delta;best=i;}
+  }
+  return [groups.slice(0,best), groups.slice(best)];
+}
+
+export const allPrintColumnIds = printGroups.flatMap(group=>group.cols.map(([index])=>index));
+export function readPrintColumns(value) {
+  try {
+    const saved=JSON.parse(value);
+    if(!Array.isArray(saved)) return [...allPrintColumnIds];
+    const valid=allPrintColumnIds.filter(id=>saved.includes(id));
+    return valid.length ? valid : [...allPrintColumnIds];
+  } catch { return [...allPrintColumnIds]; }
+}

@@ -12,3 +12,20 @@ test('two-page layout keeps the groups intact and prints each column once', () =
   assert.deepEqual(printGroupPages.flat(), printGroups);
   for(const page of printGroupPages) assert.ok(page.flatMap(group=>group.cols).length > 0);
 });
+
+import {allPrintColumnIds, selectPrintGroups, splitPrintGroups, readPrintColumns} from '../src/print-layout.js';
+test('column selection retains order and drops empty groups',()=>{
+ const groups=selectPrintGroups([26,1,21]);
+ assert.deepEqual(groups.flatMap(g=>g.cols.map(([id])=>id)),[1,26,21]);
+ assert.deepEqual(groups.map(g=>g.fr),['Lever du jour (aube)','Lever du soleil','Nuit Rabbénou Tam']);
+});
+test('selected groups split without losing or duplicating columns',()=>{
+ const selected=selectPrintGroups([1,2,3,5,8,15,21,26]);const pages=splitPrintGroups(selected);
+ assert.equal(pages.length,2);assert.deepEqual(pages.flat(),selected);
+ assert.equal(splitPrintGroups(selectPrintGroups([5,26])).length,1);
+});
+test('saved column selection handles invalid data and always keeps at least one',()=>{
+ assert.deepEqual(readPrintColumns('[5,26,200]'),[5,26]);
+ assert.deepEqual(readPrintColumns('[]'),allPrintColumnIds);
+ assert.deepEqual(readPrintColumns('not json'),allPrintColumnIds);
+});

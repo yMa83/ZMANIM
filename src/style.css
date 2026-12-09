@@ -128,3 +128,28 @@
 .calendar-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#536a5c}.calendar-label select,.month-switcher select{border:1px solid #d9e0d6;background:#fff;color:#304a40;padding:10px;font-size:12px}.month-switcher input[type=number]{width:80px}.month-toolbar{flex-wrap:wrap}.month-range{display:block;margin-top:3px}.month-switcher label{white-space:nowrap}
 [data-theme="dark"] .calendar-label{color:#d6e3d4}[data-theme="dark"] .calendar-label select,[data-theme="dark"] .month-switcher select{background:#223129;color:#e0e9de;border-color:#52685a}
 @media print{.month-print-page .grouped-table .print-date-col{width:22mm}.month-single-page .grouped-table .print-date-col{width:17mm}.month-range{font-size:7pt!important;margin-top:1mm}}
+.print-columns{border:1px solid #d9e0d6;background:#fff;margin:16px 0;color:#304a40}.print-columns summary{cursor:pointer;padding:14px 16px;font-size:12px;font-weight:700}.print-column-count{font-weight:500;color:#75897b;margin-inline-start:8px}.print-columns p,.print-column-actions{font-size:11px;color:#718075;margin:0 16px 12px}.print-column-actions{display:flex;gap:14px;align-items:center}.print-column-actions button{background:#f3f6f1;border:1px solid #d9e0d6;color:#304a40;font-size:11px;font-weight:700;padding:8px 10px}.print-column-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;padding:0 16px 16px}.print-column-grid fieldset{border:1px solid #e1e7df;padding:10px;min-width:0}.print-column-grid legend{font-size:11px;font-weight:700;padding:0 4px}.print-column-grid label{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.4;padding:4px 0}.print-column-grid input{accent-color:#526e5e;min-width:16px;min-height:16px}.print-column-grid input:disabled+span{opacity:.7}
+[data-theme="dark"] .print-columns{background:#223129;border-color:#52685a;color:#e0e9de}[data-theme="dark"] .print-columns p,[data-theme="dark"] .print-column-actions,[data-theme="dark"] .print-column-count{color:#b6c7b8}[data-theme="dark"] .print-column-grid fieldset{border-color:#52685a}[data-theme="dark"] .print-column-actions button{background:#304238;color:#e0e9de;border-color:#52685a}
+@media print{.print-columns{display:none!important}}
+@media print{
+ .print-single.print-few-columns .month-single-page .grouped-table tbody td,.print-single.print-few-columns .month-single-page .grouped-table tbody th{font-size:8.5pt}
+ .print-single.print-few-columns .month-single-page .grouped-table thead th{font-size:7pt}
+ .print-single.print-few-columns .month-single-page .grouped-table thead tr:nth-child(2) th{font-size:6.5pt}
+ .print-single.print-few-columns .month-single-page .group-he{font-size:9pt}
+ .print-single.print-few-columns .month-single-page .grouped-table .print-date-col{width:22mm}
+ .print-single.print-few-columns .month-single-page .grouped-table .print-hebrew-col{width:32mm}
+ .print-single.print-few-columns .month-single-page .grouped-table .print-nets-col{width:20mm}
+}
+/* Accessible navigation and predictable controls on small screens. */
+.mobile-nav{display:none}
+:where(button,a,input,select,summary):focus-visible{outline:2px solid #a76b3e;outline-offset:3px}
+:where(button,select,summary):not(:disabled){cursor:pointer}
+:where(button):not(:disabled):hover{filter:brightness(.96)}
+:where(#horaires,#semaine,#details,#hilloulot,#methode){scroll-margin-top:20px}
+.topbar nav{gap:24px}
+@media(max-width:1100px){.header-right{display:none}.header-actions{gap:8px}.topbar{padding-inline:4%}}
+@media(max-width:700px){.topbar nav{display:none}.mobile-nav{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:#fbfaf7;border-bottom:1px solid #e8e8df;scrollbar-width:thin}.mobile-nav a{flex:none;min-height:38px;display:flex;align-items:center;padding:0 12px;border:1px solid #e1e5dc;border-radius:20px;font-size:11px;font-weight:700;color:#536a5c}.month-toolbar{gap:10px}.month-switcher{flex-wrap:wrap}}
+[data-theme="dark"] :where(button,a,input,select,summary):focus-visible{outline-color:#e4af7e}
+[data-theme="dark"] .mobile-nav{background:#1b2923;border-color:#35463c}
+[data-theme="dark"] .mobile-nav a{color:#d6e3d4;border-color:#52685a}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}

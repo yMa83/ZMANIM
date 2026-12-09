@@ -26,7 +26,7 @@ Les hilloulot proviennent de la feuille `Hilloulotes` du classeur et suivent la 
 
 ## Impression mensuelle
 
-Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Choisir « Mois civil » ou « Mois hébraïque » ; le mois et l’année hébraïques, y compris Adar I et II, sont sélectionnables. Les dates civiles correspondantes apparaissent dans le tableau. Le mois peut être changé sans modifier la date affichée sur la page principale. Le sélecteur d'impression permet de choisir deux pages plus lisibles ou une seule page compacte. En mode deux pages, chacune reprend toutes les dates. Choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. L'aperçu du navigateur permet de vérifier le résultat avant impression.
+Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Choisir « Mois civil » ou « Mois hébraïque » ; le mois et l’année hébraïques, y compris Adar I et II, sont sélectionnables. Les dates civiles correspondantes apparaissent dans le tableau. Le mois peut être changé sans modifier la date affichée sur la page principale. Le sélecteur d'impression permet de choisir deux pages plus lisibles ou une seule page compacte. « Choisir les colonnes à imprimer » permet de masquer des horaires ; les dates restent toujours visibles et le choix est conservé dans le navigateur. Si une seule catégorie reste sélectionnée, le mode deux pages imprime une seule page. En mode deux pages, chacune reprend toutes les dates. Choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. L'aperçu du navigateur permet de vérifier le résultat avant impression.
 
 Le sélecteur « עברית / Français » permet de changer la langue du site et de la feuille mensuelle imprimable. Le choix est conservé dans le navigateur. Les noms des hilloulot restent dans la transcription française du fichier d'origine.
 
@@ -45,3 +45,5 @@ Les feuilles imprimées utilisent des en-têtes groupés en hébreu et en franç
 ## Applications mobiles
 
 Les projets Android et iOS et le workflow de création d'un APK de test et d'un IPA iOS non signé pour LiveContainer sont décrits dans [MOBILE.md](MOBILE.md). Ils nécessitent respectivement le SDK Android et Xcode ; les fichiers générés doivent être testés sur appareil.
+
+La navigation rapide est accessible sur mobile ; les commandes de date conservent le focus après modification. Les calculs du mois sont réutilisés lors du choix des colonnes d'impression afin de rendre cette personnalisation plus réactive.
