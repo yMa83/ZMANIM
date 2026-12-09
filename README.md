@@ -24,6 +24,10 @@ Les hilloulot proviennent de la feuille `Hilloulotes` du classeur et suivent la 
 
 ## Impression mensuelle
 
-Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Le mois peut être changé sans modifier la date affichée sur la page principale. Pour occuper une feuille, choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. Les heures sont volontairement compactes ; l'aperçu du navigateur permet de vérifier le résultat avant impression.
+Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Le mois peut être changé sans modifier la date affichée sur la page principale. Le sélecteur d'impression permet de choisir deux pages plus lisibles ou une seule page compacte. En mode deux pages, chacune reprend toutes les dates. Choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. L'aperçu du navigateur permet de vérifier le résultat avant impression.
 
 Le sélecteur « עברית / Français » permet de changer la langue du site et de la feuille mensuelle imprimable. Le choix est conservé dans le navigateur. Les noms des hilloulot restent dans la transcription française du fichier d'origine.
+
+## Petits écrans
+
+La mise en page est adaptée aux iPhone. Le bouton « Mode compact » affiche les principaux horaires dans une vue verticale, utilisable aussi sur les très petits écrans ; elle s'active automatiquement à 320 pixels ou moins tant qu'aucun choix n'a été enregistré. La vue complète reste accessible. Il s'agit d'un site web adaptatif, pas d'une application watchOS native : l'accès et les capacités du navigateur sur Apple Watch dépendent de la version de watchOS.
