@@ -31,3 +31,9 @@ Le sélecteur « עברית / Français » permet de changer la langue du site e
 ## Petits écrans
 
 La mise en page est adaptée aux iPhone. Le bouton « Mode compact » affiche les principaux horaires dans une vue verticale, utilisable aussi sur les très petits écrans ; elle s'active automatiquement à 320 pixels ou moins tant qu'aucun choix n'a été enregistré. La vue complète reste accessible. Il s'agit d'un site web adaptatif, pas d'une application watchOS native : l'accès et les capacités du navigateur sur Apple Watch dépendent de la version de watchOS.
+
+### Opinions Posen, Mazouz et Ich Matsliah
+
+Pour Rabbénou Tam selon Rav Posen, la nuit est le symétrique de l'aube à 16,1° autour du milieu entre le lever et le coucher ; le Chéma correspondant utilise la même journée. L'option Rav Mazouz du classeur utilise une aube 72 minutes fixes avant le lever, les téfilin six minutes fixes plus tard et une nuit symétrique autour du milieu du jour ; le Chéma associé est calculé sur cette journée. Le Nets Ich Matsliah utilise le centre du soleil à 0,3° sous l'horizon, sans ajustement d'altitude, conformément à la feuille correspondante. Ces horaires figurent dans le détail et les tableaux mensuels ; les différences de modèles astronomiques et d'arrondis peuvent produire de légers écarts avec le classeur. Ils ne remplacent pas une décision rabbinique.
+
+Les tests de ces formules se lancent avec `npm test`.

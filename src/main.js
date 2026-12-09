@@ -2,6 +2,7 @@ import { HDate, Location, Zmanim } from '@hebcal/core';
 import './style.css';
 import hilloulot from './hilloulot.json';
 import { translate, translateTree } from './i18n.js';
+import { dawnPosen, dawnMazouz, talitMazouz, rabbenouTamPosen, rabbenouTamMazouz, shemaWithReflectedNight, netsIchMatsliah } from './calculations.js';
 
 let language = localStorage.getItem('zmanim-language') === 'he' ? 'he' : 'fr';
 const t = text => translate(text, language);
@@ -53,7 +54,7 @@ const fullMethods = [
  ['Talith et téfilin · R. Posen','Soleil à −11°', z=>z.timeAtAngle(11,true)],
  ['Talith et téfilin · R. Ovadia','66 minutes saisonnières avant le lever', z=>offset(z.sunrise(),-66*seasonalMinute(z))],
  ['Lever du soleil','Horizon astronomique',z=>z.sunrise()],
- ['Fin Chéma · M. Avraham / R. Posen','Journée de −16,1° à +16,1°',z=>z.sofZmanShmaMGA16Point1()],
+ ['Fin Chéma · M. Avraham / R. Posen','Aube à 16,1° et nuit symétrique autour de hatsot',z=>shemaWithReflectedNight(z,dawnPosen(z))],
  ['Fin Chéma · M. Avraham / R. Ovadia','Journée prolongée de 72 minutes saisonnières',z=>offset(z.sunrise(),144*seasonalMinute(z))],
  ['Fin Chéma · Gaon de Vilna','3 heures saisonnières',z=>z.sofZmanShma()],
  ['Fin des bénédictions du Chéma','4 heures saisonnières · Gaon de Vilna',z=>z.sofZmanTfilla()],
@@ -68,7 +69,12 @@ const fullMethods = [
  ['Chéma du soir','Soleil à −7,5°',z=>z.tzeit(7.5)],
  ['Fin de Chabbat','Soleil à −8,5°',z=>z.tzeit(8.5)],
  ['Nuit · Rabbénou Tam / R. Ovadia','72 minutes saisonnières après le coucher',z=>offset(z.sunset(),72*seasonalMinute(z))],
- ['Nuit · Rabbénou Tam / R. Posen','Soleil à −19,8°',z=>z.tzeit(19.8)]
+ ['Nuit · Rabbénou Tam / R. Posen','Symétrique de l’aube à 16,1° autour de hatsot',rabbenouTamPosen],
+ ['Aube · Rav Mazouz','72 minutes fixes avant le lever',dawnMazouz],
+ ['Talith et téfilin · Rav Mazouz','6 minutes fixes après son aube',talitMazouz],
+ ['Fin Chéma · Rav Mazouz','Aube à 72 minutes fixes et nuit symétrique autour de hatsot',z=>shemaWithReflectedNight(z,dawnMazouz(z))],
+ ['Nuit · Rabbénou Tam / Rav Mazouz','Symétrique de son aube autour de hatsot',rabbenouTamMazouz],
+ ['Nets · Ich Matsliah','Soleil à −0,3° ; altitude non prise en compte',netsIchMatsliah]
 ];
 const hourLength = z => { const mins=(z.sunset()-z.sunrise())/12/60000; return Number.isFinite(mins) ? `${Math.floor(mins)} min ${String(Math.round((mins%1)*60)).padStart(2,'0')} s` : '—'; };
 
@@ -79,9 +85,9 @@ const monthColumns = [
   ['Lever', 5], ['Chéma P.', 6], ['Chéma O.', 7], ['Chéma G.', 8], ['Bérakh.', 9],
   ['Hatsot', 10], ['Min. G.', 11], ['Min. K.', 12], ['Plag G.', 13], ['Plag M.', 14],
   ['Coucher', 15], ['Gué. min', 16], ['Gué. 6°', 17], ['Soir 7,5°', 18], ['Nuit 8,5°', 19],
-  ['R.T. O.', 20], ['R.T. P.', 21]
+  ['R.T. O.', 20], ['R.T. P.', 21], ['Aube Mz.', 22], ['Tal. Mz.', 23], ['Chéma Mz.', 24], ['R.T. Mz.', 25], ['Nets I.M.', 26]
 ];
-const monthLegend = 'Kor. : korbanot · P. : R. Posen · O. : R. Ovadia · Tal. : talith et téfilin · G. : Gaon de Vilna · M. : Maguen Avraham · Bérakh. : fin des bénédictions du Chéma · Min. : min’ha · Gué. : nuit des Guéonim · Soir : Chéma du soir · R.T. : Rabbénou Tam · All. : allumage (vendredi, −18 min) · H. temp. : heure saisonnière';
+const monthLegend = 'Kor. : korbanot · P. : R. Posen · O. : R. Ovadia · Tal. : talith et téfilin · G. : Gaon de Vilna · M. : Maguen Avraham · Bérakh. : fin des bénédictions du Chéma · Min. : min’ha · Gué. : nuit des Guéonim · Soir : Chéma du soir · R.T. : Rabbénou Tam · Mz. : Rav Mazouz · I.M. : Ich Matsliah · All. : allumage (vendredi, −18 min) · H. temp. : heure saisonnière';
 function openMonth(initialMonth = selected.slice(0,7)) {
   let month = initialMonth;
   let printLayout = localStorage.getItem('zmanim-print-layout') === 'single' ? 'single' : 'readable';
@@ -105,9 +111,10 @@ function openMonth(initialMonth = selected.slice(0,7)) {
       return {dateLabel, hebrewDate:hebrew(date), saturday:d.getDay()===6, values:[...times, d.getDay()===5?time(z.sunsetOffset(-18)):'—', temporal]};
     });
     const rowsFor = (start, end) => monthDays.map(day => `<tr class="${day.saturday?'month-saturday':''}"><th scope="row">${day.dateLabel}</th><td class="month-hebrew">${escapeHtml(day.hebrewDate)}</td>${day.values.slice(start,end).map(value=>`<td>${value}</td>`).join('')}</tr>`).join('');
-    const rows=rowsFor(0,24);
     const printLabels=[...monthColumns.map(([label])=>label),'All.','H. temp.'];
-    const printPages=[0,12].map((start, index)=>`<section class="month-print-page"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS · ${index+1}/2</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-print-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${printLabels.slice(start,start+12).map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rowsFor(start,start+12)}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></section>`).join('');
+    const rows=rowsFor(0,printLabels.length);
+    const half=Math.ceil(printLabels.length/2);
+    const printPages=[0,half].map((start, index)=>`<section class="month-print-page"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS · ${index+1}/2</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-print-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${printLabels.slice(start,start+half).map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rowsFor(start,start+half)}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></section>`).join('');
     view.innerHTML = `<div class="month-toolbar"><button id="month-language" class="language-button" type="button">${language === 'he' ? 'Français' : 'עברית'}</button><button id="month-close" type="button">← Retour aux horaires</button><div class="month-switcher"><button id="month-prev" type="button" aria-label="Mois précédent">←</button><label>Mois <input id="month-picker" type="month" value="${month}"></label><button id="month-next" type="button" aria-label="Mois suivant">→</button></div><label class="print-layout-label">Format d’impression <select id="print-layout"><option value="readable" ${printLayout==='readable'?'selected':''}>2 pages · plus lisible</option><option value="single" ${printLayout==='single'?'selected':''}>1 page · compact</option></select></label><button id="month-print" class="month-print-button" type="button">⎙ Imprimer le mois</button></div><p class="month-tip">${printLayout==='single' ? t('Impression sur une seule page A4 paysage : la police sera plus petite. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur.') : t('L’impression répartit les horaires sur deux pages A4 paysage pour une meilleure lisibilité. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur. Faites défiler le tableau horizontalement sur petit écran.')}</p><div class="month-paper"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${monthColumns.map(([label,index])=>`<th scope="col" title="${fullMethods[index][0]} · ${fullMethods[index][1]}">${label}</th>`).join('')}<th scope="col">All.</th><th scope="col">H. temp.</th></tr></thead><tbody>${rows}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></div>${printPages}`;
     translateTree(view, language);
     document.querySelector('#month-language').onclick=()=>{language=language==='fr'?'he':'fr'; localStorage.setItem('zmanim-language',language); applyLanguage(); render(); openMonth(month)};
