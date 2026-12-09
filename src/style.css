@@ -118,3 +118,10 @@
  .month-single-page .grouped-table tbody td,.month-single-page .grouped-table tbody th{font-size:5.5pt}
  .month-single-page .month-footer{font-size:6pt}
 }
+/* Sunrise is displayed to the second, including in compact and print views. */
+.compact-times strong.compact-time-seconds{font-size:21px}
+@media(max-width:240px){.compact-times strong.compact-time-seconds{font-size:17px}}
+@media print{
+ .month-print-page .grouped-table .print-nets-col{width:20mm}
+ .month-single-page .grouped-table .print-nets-col{width:12.5mm}
+}

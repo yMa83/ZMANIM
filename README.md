@@ -14,6 +14,8 @@ npm run build
 
 Importer ce dépôt dans Netlify. La commande de compilation est `npm run build` et le dossier publié est `dist` (également indiqués dans `netlify.toml`). Aucun serveur ou clé API n'est nécessaire.
 
+Pour le détail complet des réglages et des formules, voir [Réglages et méthodes des horaires](REGLAGES-ZMANIM.md).
+
 ## Données et méthodes
 
 Le lieu personnalisé permet de rechercher une ville, d’utiliser la position GPS ou de saisir latitude, longitude, altitude et fuseau horaire IANA (avec changement d'heure automatique). La recherche transmet le nom de la ville à Open-Meteo ; la position GPS nécessite l’autorisation du navigateur et transmet les coordonnées à Open-Meteo pour obtenir fuseau et altitude. Ces fonctions nécessitent une connexion Internet et le GPS nécessite un contexte sécurisé (HTTPS ou localhost). Vérifiez les résultats avant de les enregistrer. Il est conservé dans le navigateur. Les horizons Est et Ouest personnalisés du classeur ne sont pas pris en charge. Les angles solaires ne sont pas ajustés en fonction de l'altitude ; les horaires fondés sur le lever et le coucher le sont.
