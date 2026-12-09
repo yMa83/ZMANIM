@@ -1,5 +1,6 @@
 // French is the source language; hilloula names remain as transcribed in the workbook.
 const he = {
+ 'Fin / transition Chabbat ou fête':'צאת שבת או חג / מעבר',
  'Hatsot halaïla':'חצות הלילה', 'Hatsot nuit':'חצות הלילה', 'Milieu entre le coucher du jour choisi et le lever suivant':'אמצע הזמן בין שקיעת היום הנבחר לזריחה הבאה',
  'Navigation principale':'ניווט ראשי','Accès rapide':'גישה מהירה','Détails':'פרטים',
  'Horaires':'זמנים','Cette semaine':'השבוע','Hilloulot':'הילולות','À propos':'אודות','LES HORAIRES DU JOUR':'זמני היום',

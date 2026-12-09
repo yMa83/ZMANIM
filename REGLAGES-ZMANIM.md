@@ -65,7 +65,7 @@ Ces définitions sont fixes dans la version actuelle : elles sont affichées sim
 | Nuit des Guéonim · minutes | `C + 13,5 × m`. |
 | Nuit des Guéonim · degrés | `N(6°)`. |
 | Chéma du soir | `N(7,5°)`. |
-| Fin de Chabbat | `N(8,5°)` ; cet horaire figure dans le détail de chaque jour. |
+| Sortie / transition de Chabbat ou fête | `N(8,5°)` uniquement le jour de Chabbat ou de Yom Tov selon le calendrier de diaspora. Si un autre jour saint suit, cette heure indique une transition et non la fin de la fête. Vérifier les usages locaux ; le calendrier israélien n’est pas encore proposé. |
 | Nuit · Rabbénou Tam / R. Ovadia | `C + 72 × m`. |
 | Nuit · Rabbénou Tam / R. Posen | Nuit symétrique de `A(16,1°)` autour de M. |
 | Nuit · Rabbénou Tam / Rav Mazouz | Nuit symétrique de l'aube Mazouz autour de M ; équivaut ici à `C + 72 minutes fixes`. |

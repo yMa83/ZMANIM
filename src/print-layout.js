@@ -15,7 +15,7 @@ export const printGroups = [
  {he:'שקיעת החמה',fr:'Coucher du soleil',cols:[[15,'']]},
  {he:'לילה דגאונים',fr:'Nuit des Guéonim',cols:[[16,'13,5 min'],[17,'6°']]},
  {he:'מצות קריאת שמע',fr:'Chéma du soir',cols:[[18,'7,5°']]},
- {he:'מוצאי שבת',fr:'Fin de Chabbat',cols:[[19,'8,5°']]},
+ {he:'מוצאי שבת וחג',fr:'Sortie / transition Chabbat ou fête',cols:[[19,'8,5°']]},
  {he:'לילה לפי רבנו תם',fr:'Nuit Rabbénou Tam',cols:[[20,'R. Ovadia'],[21,'R. Posen'],[25,'R. Mazouz']]},
  {he:'חצות הלילה',fr:'Hatsot de la nuit',cols:[[29,'']]},
  {he:'שעה זמנית',fr:'Heure saisonnière',cols:[[28,'']]},
