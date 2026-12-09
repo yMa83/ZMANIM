@@ -29,3 +29,12 @@ test('saved column selection handles invalid data and always keeps at least one'
  assert.deepEqual(readPrintColumns('[]'),allPrintColumnIds);
  assert.deepEqual(readPrintColumns('not json'),allPrintColumnIds);
 });
+
+import {importantPrintColumnIds} from '../src/print-layout.js';
+test('important times remain identified when selecting and splitting print columns',()=>{
+ const groups=selectPrintGroups([5,8,10,12,15,19,21,26,27]);
+ const columns=splitPrintGroups(groups).flat().flatMap(g=>g.cols.map(([id])=>id));
+ assert.deepEqual(columns.filter(id=>importantPrintColumnIds.has(id)),[5,26,8,10,27,15,19,21]);
+ assert.equal(importantPrintColumnIds.has(12),false);
+ assert.ok([...importantPrintColumnIds].every(id=>allPrintColumnIds.includes(id)));
+});

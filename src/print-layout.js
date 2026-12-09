@@ -50,3 +50,6 @@ export function readPrintColumns(value) {
     return valid.length ? valid : [...allPrintColumnIds];
   } catch { return [...allPrintColumnIds]; }
 }
+
+// Key daily and Shabbat times are emphasised regardless of the selected columns.
+export const importantPrintColumnIds = new Set([1, 2, 22, 5, 26, 6, 7, 24, 8, 10, 27, 15, 16, 17, 18, 19, 20, 21, 25]);
