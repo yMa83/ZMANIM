@@ -30,3 +30,20 @@ test('unavailable polar events remain invalid instead of fabricated', () => {
   assert.ok(Number.isNaN(rabbenouTamPosen(polar).getTime()));
   assert.ok(Number.isNaN(dawnMazouz(polar).getTime()));
 });
+
+test('hatsot halayla is halfway between evening sunset and next sunrise, including DST', async () => {
+ const {hatsotHalayla} = await import('../src/calculations.js');
+ const sunset=new Date('2026-03-28T18:15:00Z'), sunrise=new Date('2026-03-29T05:35:00Z');
+ const evening={sunset:()=>sunset}, morning={sunrise:()=>sunrise};
+ assert.equal(hatsotHalayla(evening,morning).toISOString(),'2026-03-28T23:55:00.000Z');
+ assert.ok(Number.isNaN(hatsotHalayla({sunset:()=>new Date(NaN)},morning).getTime()));
+ assert.ok(Number.isNaN(hatsotHalayla(evening,{sunrise:()=>sunset}).getTime()));
+});
+
+test('before sunrise today, the ongoing night is the previous evening', async () => {
+ const {usePreviousNight} = await import('../src/calculations.js');
+ assert.equal(usePreviousNight(true, 100, 200), true);
+ assert.equal(usePreviousNight(true, 200, 200), false);
+ assert.equal(usePreviousNight(false, 100, 200), false);
+ assert.equal(usePreviousNight(true, 100, NaN), false);
+});

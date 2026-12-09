@@ -1,5 +1,6 @@
 // French is the source language; hilloula names remain as transcribed in the workbook.
 const he = {
+ 'Hatsot halaïla':'חצות הלילה', 'Hatsot nuit':'חצות הלילה', 'Milieu entre le coucher du jour choisi et le lever suivant':'אמצע הזמן בין שקיעת היום הנבחר לזריחה הבאה',
  'Navigation principale':'ניווט ראשי','Accès rapide':'גישה מהירה','Détails':'פרטים',
  'Horaires':'זמנים','Cette semaine':'השבוע','Hilloulot':'הילולות','À propos':'אודות','LES HORAIRES DU JOUR':'זמני היום',
  'VOTRE TEMPS, EN LUMIÈRE':'זמנים לכל יום','UN REPÈRE POUR CHAQUE JOUR':'נקודת ציון לכל יום','Le temps de':'הזמן','l’essentiel.':'למה שחשוב.','Retrouvez les horaires qui rythment votre journée, calculés avec précision pour votre ville.':'כל זמני היום במקום אחד, מחושבים לפי מיקומכם.','Voir les horaires':'לצפייה בזמנים','LE JOUR SE LÈVE':'היום מתחיל','01 / LES ZMANIM':'01 / הזמנים',

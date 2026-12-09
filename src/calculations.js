@@ -12,3 +12,15 @@ export const shemaWithReflectedNight = (z, dawn) => new Date(dawn.getTime() + (r
 // The workbook's Ich Macliah sheet uses a solar zenith of 90.3°, without
 // applying its altitude input to this angle.
 export const netsIchMatsliah = z => z.timeAtAngle(0.3, true);
+// Midnight of the night beginning on the selected civil date: midpoint from
+// that evening's sunset to the next morning's sunrise (actual instants).
+export function hatsotHalayla(evening, morning) {
+  const start = evening.sunset().getTime(), end = morning.sunrise().getTime();
+  return new Date(Number.isFinite(start) && Number.isFinite(end) && end > start ? start + (end - start) / 2 : NaN);
+}
+
+// Before today's sunrise, the relevant night began yesterday. Otherwise the
+// selected date refers to its coming evening; historical/future dates remain stable.
+export function usePreviousNight(isToday, now, todaySunrise) {
+  return isToday && Number.isFinite(now) && Number.isFinite(todaySunrise) && now < todaySunrise;
+}

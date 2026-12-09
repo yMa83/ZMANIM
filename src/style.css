@@ -163,3 +163,12 @@
  .month-print-page .grouped-table tbody tr:nth-child(even) > td { background: #e9e9e9 !important; }
  .month-print-page .grouped-table tbody td.print-important { font-weight: 700; }
 }
+/* Live durations use the precise calculated instant, independently of displayed rounding. */
+.zman-timer{display:block;font:600 10px/1.35 'DM Sans',sans-serif;color:#586f60;margin-top:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zman-timer-passed{color:#8b6a53}
+.detail-time{text-align:end;flex:none}.detail-row .detail-time b{display:block}.detail-row .detail-time .zman-timer{font-size:10px}
+.compact-time{text-align:end;flex:none}.compact-times .compact-time .zman-timer{font-size:10px}
+.shabbat-times .zman-timer{color:#e3d5c1;font-size:10px;letter-spacing:0}
+[data-theme="dark"] .zman-timer{color:#c3d8c4}[data-theme="dark"] .zman-timer-passed{color:#e0bb99}
+@media print{.zman-timer{display:none!important}}
+@media (min-width:1001px){.cards{grid-template-columns:repeat(7,minmax(0,1fr))}.time-card{padding-inline:12px}.card-bottom strong{font-size:26px}}

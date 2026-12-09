@@ -17,6 +17,7 @@ export const printGroups = [
  {he:'מצות קריאת שמע',fr:'Chéma du soir',cols:[[18,'7,5°']]},
  {he:'מוצאי שבת',fr:'Fin de Chabbat',cols:[[19,'8,5°']]},
  {he:'לילה לפי רבנו תם',fr:'Nuit Rabbénou Tam',cols:[[20,'R. Ovadia'],[21,'R. Posen'],[25,'R. Mazouz']]},
+ {he:'חצות הלילה',fr:'Hatsot de la nuit',cols:[[29,'']]},
  {he:'שעה זמנית',fr:'Heure saisonnière',cols:[[28,'']]},
 ];
 export const printGroupPages = [printGroups.slice(0,7),printGroups.slice(7)];
@@ -46,10 +47,12 @@ export function readPrintColumns(value) {
   try {
     const saved=JSON.parse(value);
     if(!Array.isArray(saved)) return [...allPrintColumnIds];
+    // Existing full-table preferences should include newly introduced columns.
+    if (!saved.includes(29) && Array.from({length:29},(_,i)=>i).every(id=>saved.includes(id))) saved.push(29);
     const valid=allPrintColumnIds.filter(id=>saved.includes(id));
     return valid.length ? valid : [...allPrintColumnIds];
   } catch { return [...allPrintColumnIds]; }
 }
 
 // Key daily and Shabbat times are emphasised regardless of the selected columns.
-export const importantPrintColumnIds = new Set([1, 2, 22, 5, 26, 6, 7, 24, 8, 10, 27, 15, 16, 17, 18, 19, 20, 21, 25]);
+export const importantPrintColumnIds = new Set([1, 2, 22, 5, 26, 6, 7, 24, 8, 10, 27, 15, 16, 17, 18, 19, 20, 21, 25, 29]);
