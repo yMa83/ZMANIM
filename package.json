@@ -10,9 +10,14 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/geolocation": "^8.2.6",
+    "@capacitor/ios": "^8.6.3",
     "@hebcal/core": "^6.17.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "vite": "^8.4.2"
   }
 }

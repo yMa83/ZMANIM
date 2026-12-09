@@ -1,9 +1,12 @@
 import { HDate, Location, Zmanim } from '@hebcal/core';
+import { Capacitor } from '@capacitor/core';
+import { getDevicePosition } from './device-location.js';
 import './style.css';
 import hilloulot from './hilloulot.json';
 import { translate, translateTree } from './i18n.js';
 import { printGroups, printGroupPages } from './print-layout.js';
 import { formatTime, isNetsIndex } from './time-format.js';
+import { hebrewMonths, firstHebrewMonth, hebrewMonthDates, hebrewMonthInYear, hebrewMonthName, stepHebrewMonth } from './months.js';
 import { dawnPosen, dawnMazouz, talitMazouz, rabbenouTamPosen, rabbenouTamMazouz, shemaWithReflectedNight, netsIchMatsliah } from './calculations.js';
 
 let language = localStorage.getItem('zmanim-language') === 'he' ? 'he' : 'fr';
@@ -90,8 +93,10 @@ const monthColumns = [
   ['R.T. O.', 20], ['R.T. P.', 21], ['Aube Mz.', 22], ['Tal. Mz.', 23], ['Chéma Mz.', 24], ['R.T. Mz.', 25], ['Nets I.M.', 26]
 ];
 const monthLegend = 'Kor. : korbanot · P. : R. Posen · O. : R. Ovadia · Tal. : talith et téfilin · G. : Gaon de Vilna · M. : Maguen Avraham · Bérakh. : fin des bénédictions du Chéma · Min. : min’ha · Gué. : nuit des Guéonim · Soir : Chéma du soir · R.T. : Rabbénou Tam · Mz. : Rav Mazouz · I.M. : Ich Matsliah · All. : allumage (vendredi, −18 min) · H. temp. : heure saisonnière';
-function openMonth(initialMonth = selected.slice(0,7)) {
+function openMonth(initialMonth = selected.slice(0,7), initialCalendar = 'gregorian', initialHebrew = null) {
   let month = initialMonth;
+  let calendar = initialCalendar;
+  let hebrewMonth = initialHebrew || firstHebrewMonth(parse(month === selected.slice(0,7) ? selected : `${month}-01`));
   let printLayout = localStorage.getItem('zmanim-print-layout') === 'single' ? 'single' : 'readable';
   const view = document.querySelector('#month-view');
   document.body.classList.add('month-open');
@@ -99,13 +104,14 @@ function openMonth(initialMonth = selected.slice(0,7)) {
   const update = () => {
     view.classList.toggle('print-single', printLayout === 'single');
     const [year,number] = month.split('-').map(Number);
-    const days = new Date(year,number,0).getDate();
-    const monthName = new Intl.DateTimeFormat(locale(),{month:'long',year:'numeric'}).format(new Date(year,number-1,1,12));
+    const dates = calendar === 'hebrew' ? hebrewMonthDates(hebrewMonth) : Array.from({length:new Date(year,number,0).getDate()},(_,i)=>new Date(year,number-1,i+1,12));
+    const monthName = calendar === 'hebrew' ? `${hebrewMonthName(hebrewMonth,language)} ${hebrewMonth.getFullYear()}` : new Intl.DateTimeFormat(locale(),{month:'long',year:'numeric'}).format(new Date(year,number-1,1,12));
+    const civilFormatter=new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long',year:'numeric'});
+    const dateRange = calendar === 'hebrew' ? `${civilFormatter.format(dates[0])} — ${civilFormatter.format(dates[dates.length-1])}` : '';
     const [lat,lon,tz,elevation=0] = cities[city];
-    const monthDays=Array.from({length:days},(_,i)=>{
-      const date = `${month}-${String(i+1).padStart(2,'0')}`;
-      const d=parse(date), z=zman(date);
-      const dateLabel=new Intl.DateTimeFormat(locale(),{weekday:'short',day:'2-digit'}).format(d).replace('.','');
+    const monthDays=dates.map(d=>{
+      const date=key(d), z=zman(date);
+      const dateLabel=new Intl.DateTimeFormat(locale(),calendar === 'hebrew' ? {weekday:'short',day:'2-digit',month:'short'} : {weekday:'short',day:'2-digit'}).format(d).replace('.','');
       const times=monthColumns.map(([,index])=>time(fullMethods[index][2](z), isNetsIndex(index)));
       const mins=(z.sunset()-z.sunrise())/12/60000;
       const roundedMins=Math.round(mins);
@@ -122,16 +128,25 @@ function openMonth(initialMonth = selected.slice(0,7)) {
       const body=monthDays.map(day=>`<tr class="${day.saturday?'month-saturday':''}"><th scope="row">${day.dateLabel}</th>${columns.map(([index])=>`<td>${day.values[index]}</td>`).join('')}<td class="month-hebrew">${escapeHtml(day.hebrewDate)}</td></tr>`).join('');
       return `<table class="month-table grouped-table" dir="ltr"><colgroup><col class="print-date-col">${columns.map(([index])=>`<col class="${isNetsIndex(index)?'print-nets-col':''}">`).join('')}<col class="print-hebrew-col"></colgroup><thead><tr><th scope="col" rowspan="2">${language==='he'?'יום':'Jour'}</th>${headings}<th scope="col" rowspan="2">${language==='he'?'תאריך עברי':'Date hébraïque'}</th></tr><tr>${subheadings}</tr></thead><tbody>${body}</tbody></table>`;
     };
-    const printPage = (groups, page, extraClass='') => `<section class="month-print-page ${extraClass}"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS${page ? ` · ${page}/2` : ''}</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-print-table-wrap">${groupedTable(groups)}</div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></section>`;
+    const printPage = (groups, page, extraClass='') => `<section class="month-print-page ${extraClass}"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS${page ? ` · ${page}/2` : ''}</span><h1>${monthName}</h1>${dateRange ? `<span class="month-range">${dateRange}</span>` : ''}</div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-print-table-wrap">${groupedTable(groups)}</div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></section>`;
     const printPages=printGroupPages.map((groups,index)=>printPage(groups,index+1,index===1?'month-last-page':'')).join('') + printPage(printGroups,0,'month-single-page');
-    view.innerHTML = `<div class="month-toolbar"><button id="month-language" class="language-button" type="button">${language === 'he' ? 'Français' : 'עברית'}</button><button id="month-close" type="button">← Retour aux horaires</button><div class="month-switcher"><button id="month-prev" type="button" aria-label="Mois précédent">←</button><label>Mois <input id="month-picker" type="month" value="${month}"></label><button id="month-next" type="button" aria-label="Mois suivant">→</button></div><label class="print-layout-label">Format d’impression <select id="print-layout"><option value="readable" ${printLayout==='readable'?'selected':''}>2 pages · plus lisible</option><option value="single" ${printLayout==='single'?'selected':''}>1 page · compact</option></select></label><button id="month-print" class="month-print-button" type="button">⎙ Imprimer le mois</button></div><p class="month-tip">${printLayout==='single' ? t('Impression sur une seule page A4 paysage : la police sera plus petite. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur.') : t('L’impression répartit les horaires sur deux pages A4 paysage pour une meilleure lisibilité. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur. Faites défiler le tableau horizontalement sur petit écran.')}</p><div class="month-paper"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS</span><h1>${monthName}</h1></div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${monthColumns.map(([label,index])=>`<th scope="col" title="${fullMethods[index][0]} · ${fullMethods[index][1]}">${label}</th>`).join('')}<th scope="col">All.</th><th scope="col">H. temp.</th></tr></thead><tbody>${rows}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></div>${printPages}`;
+    view.innerHTML = `<div class="month-toolbar"><button id="month-language" class="language-button" type="button">${language === 'he' ? 'Français' : 'עברית'}</button><button id="month-close" type="button">← Retour aux horaires</button><label class="calendar-label">Calendrier <select id="calendar-type"><option value="gregorian" ${calendar==='gregorian'?'selected':''}>Mois civil</option><option value="hebrew" ${calendar==='hebrew'?'selected':''}>Mois hébraïque</option></select></label><div class="month-switcher"><button id="month-prev" type="button" aria-label="Mois précédent">←</button>${calendar==='gregorian' ? `<label>Mois <input id="month-picker" type="month" value="${month}"></label>` : `<label>Mois hébraïque <select id="hebrew-month">${hebrewMonths(hebrewMonth.getFullYear()).map(h=>`<option value="${h.getMonth()}" ${h.getMonth()===hebrewMonth.getMonth()?'selected':''}>${escapeHtml(hebrewMonthName(h,language))}</option>`).join('')}</select></label><label>Année hébraïque <input id="hebrew-year" type="number" min="4000" max="9999" step="1" value="${hebrewMonth.getFullYear()}"></label>`}<button id="month-next" type="button" aria-label="Mois suivant">→</button></div><label class="print-layout-label">Format d’impression <select id="print-layout"><option value="readable" ${printLayout==='readable'?'selected':''}>2 pages · plus lisible</option><option value="single" ${printLayout==='single'?'selected':''}>1 page · compact</option></select></label><button id="month-print" class="month-print-button" type="button">⎙ Imprimer le mois</button></div><p class="month-tip">${printLayout==='single' ? t('Impression sur une seule page A4 paysage : la police sera plus petite. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur.') : t('L’impression répartit les horaires sur deux pages A4 paysage pour une meilleure lisibilité. Choisissez une échelle de 100 % et désactivez les en-têtes et pieds de page du navigateur. Faites défiler le tableau horizontalement sur petit écran.')}</p><div class="month-paper"><header class="month-heading"><div><span>OR HAYOM · HORAIRES MENSUELS</span><h1>${monthName}</h1>${dateRange ? `<span class="month-range">${dateRange}</span>` : ''}</div><div class="month-place"><strong>${escapeHtml(cityName())}</strong><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}° · ${elevation} m · ${escapeHtml(tz)}</span></div></header><div class="month-table-wrap"><table class="month-table"><thead><tr><th scope="col">Jour</th><th scope="col">Date hébraïque</th>${monthColumns.map(([label,index])=>`<th scope="col" title="${fullMethods[index][0]} · ${fullMethods[index][1]}">${label}</th>`).join('')}<th scope="col">All.</th><th scope="col">H. temp.</th></tr></thead><tbody>${rows}</tbody></table></div><div class="month-footer"><p>${monthLegend}</p><p>Calculs indicatifs : méthodes détaillées sur le site ; les horaires peuvent différer du classeur ou des usages locaux. « — » : horaire non applicable ou indisponible.</p></div></div>${printPages}`;
     translateTree(view, language);
-    document.querySelector('#month-language').onclick=()=>{language=language==='fr'?'he':'fr'; localStorage.setItem('zmanim-language',language); applyLanguage(); render(); openMonth(month)};
+    document.querySelector('#month-language').onclick=()=>{language=language==='fr'?'he':'fr'; localStorage.setItem('zmanim-language',language); applyLanguage(); render(); openMonth(month,calendar,hebrewMonth)};
     document.querySelector('#month-close').onclick=()=>{view.hidden=true;document.body.classList.remove('month-open');document.querySelector('#open-month').focus()};
     document.querySelector('#print-layout').onchange=e=>{printLayout=e.target.value; localStorage.setItem('zmanim-print-layout',printLayout); update()};
-    document.querySelector('#month-print').onclick=()=>window.print();
-    document.querySelector('#month-picker').onchange=e=>{if(e.target.value){month=e.target.value;update()}};
-    const changeMonth = n => {const d=new Date(year,number-1+n,1,12); month=key(d).slice(0,7);update()};
+    document.querySelector('#month-print').onclick=()=>{if(Capacitor.isNativePlatform()){alert(t('Pour imprimer, ouvrez le site dans Safari ou Chrome : l’impression native de cette version n’est pas encore disponible.'));}else window.print()};
+    document.querySelector('#calendar-type').onchange=e=>{
+      if(e.target.value==='hebrew') hebrewMonth=firstHebrewMonth(parse(month===selected.slice(0,7)?selected:`${month}-01`));
+      else month=key(hebrewMonth.greg()).slice(0,7);
+      calendar=e.target.value; update();
+    };
+    if(calendar==='gregorian') document.querySelector('#month-picker').onchange=e=>{if(e.target.value){month=e.target.value;update()}};
+    else {
+      document.querySelector('#hebrew-month').onchange=e=>{hebrewMonth=new HDate(1,Number(e.target.value),hebrewMonth.getFullYear());update()};
+      document.querySelector('#hebrew-year').onchange=e=>{const input=e.target, y=Number(input.value); if(input.validity.valid && Number.isInteger(y) && y>=4000 && y<=9999){hebrewMonth=hebrewMonthInYear(hebrewMonth.getMonth(),y);update()} else input.value=hebrewMonth.getFullYear()};
+    }
+    const changeMonth = n => {if(calendar==='hebrew') {const next=stepHebrewMonth(hebrewMonth,n);if(next.getFullYear()<4000 || next.getFullYear()>9999) return;hebrewMonth=next;} else {const d=new Date(year,number-1+n,1,12);month=key(d).slice(0,7);} update()};
     document.querySelector('#month-prev').onclick=()=>changeMonth(-1);
     document.querySelector('#month-next').onclick=()=>changeMonth(1);
   };
@@ -209,11 +224,11 @@ function render(){
  };
  document.querySelector('#search-place').onclick=searchPlace;
  document.querySelector('#place-search').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchPlace()}};
- document.querySelector('#use-gps').onclick=()=>{
+ document.querySelector('#use-gps').onclick=async ()=>{
    const id=++requestId; results.replaceChildren();
-   if(!navigator.geolocation){status.textContent=t('La géolocalisation n’est pas disponible dans ce navigateur.');return;}
    status.textContent=t('Autorisez la localisation dans votre navigateur…');
-   navigator.geolocation.getCurrentPosition(async position=>{
+   try {
+     const position=await getDevicePosition();
      if(id!==requestId || !dialog.open) return;
      status.textContent=t('Position reçue, recherche du fuseau horaire…');
      try {
@@ -224,7 +239,7 @@ function render(){
        if(!data.timezone || !validZone(data.timezone)) throw new Error('Fuseau indisponible');
        fillLocation({name:'Ma position GPS',latitude,longitude,timezone:data.timezone,elevation:data.elevation});
      } catch {if(id===requestId && dialog.open) { form.elements.name.value='Ma position GPS'; form.elements.lat.value=position.coords.latitude.toFixed(6); form.elements.lon.value=position.coords.longitude.toFixed(6); form.elements.tz.value=''; status.textContent=t('Position obtenue, mais fuseau horaire indisponible. Renseignez le fuseau et l’altitude manuellement.'); }}
-   }, error=>{if(id===requestId && dialog.open) status.textContent=error.code===1 ? t('Accès à la position refusé. Autorisez-le dans votre navigateur ou recherchez une ville.') : t('Position indisponible. Réessayez ou recherchez une ville.');}, {enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+   } catch (error) {if(id===requestId && dialog.open) status.textContent=error.code===1 ? t('Accès à la position refusé. Autorisez-le dans votre navigateur ou recherchez une ville.') : t('Position indisponible. Réessayez ou recherchez une ville.');}
  };
  dialog.addEventListener('close',()=>{requestId++;});
  document.querySelector('#config-form').onsubmit=e=>{ e.preventDefault(); const f=new FormData(e.currentTarget); const next={name:String(f.get('name')).trim(),lat:Number(f.get('lat')),lon:Number(f.get('lon')),elevation:Number(f.get('elevation')),tz:String(f.get('tz')).trim()}; if(!next.name || !validZone(next.tz)){document.querySelector('#config-error').textContent=t('Indiquez un nom et un fuseau horaire IANA valide.');return} custom=next; cities['Lieu personnalisé']=[next.lat,next.lon,next.tz,next.elevation]; city='Lieu personnalisé'; localStorage.setItem('zmanim-custom',JSON.stringify(next)); localStorage.setItem('zmanim-city',city); render(); };

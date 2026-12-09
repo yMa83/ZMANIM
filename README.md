@@ -26,7 +26,7 @@ Les hilloulot proviennent de la feuille `Hilloulotes` du classeur et suivent la 
 
 ## Impression mensuelle
 
-Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Le mois peut être changé sans modifier la date affichée sur la page principale. Le sélecteur d'impression permet de choisir deux pages plus lisibles ou une seule page compacte. En mode deux pages, chacune reprend toutes les dates. Choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. L'aperçu du navigateur permet de vérifier le résultat avant impression.
+Le bouton « Mode mois / imprimer » affiche tous les horaires détaillés du mois pour le lieu sélectionné. Choisir « Mois civil » ou « Mois hébraïque » ; le mois et l’année hébraïques, y compris Adar I et II, sont sélectionnables. Les dates civiles correspondantes apparaissent dans le tableau. Le mois peut être changé sans modifier la date affichée sur la page principale. Le sélecteur d'impression permet de choisir deux pages plus lisibles ou une seule page compacte. En mode deux pages, chacune reprend toutes les dates. Choisir A4 paysage, une échelle de 100 %, et désactiver les en-têtes et pieds de page du navigateur dans la boîte d'impression. L'aperçu du navigateur permet de vérifier le résultat avant impression.
 
 Le sélecteur « עברית / Français » permet de changer la langue du site et de la feuille mensuelle imprimable. Le choix est conservé dans le navigateur. Les noms des hilloulot restent dans la transcription française du fichier d'origine.
 
@@ -41,3 +41,7 @@ Pour Rabbénou Tam selon Rav Posen, la nuit est le symétrique de l'aube à 16,1
 Les tests de ces formules se lancent avec `npm test`.
 
 Les feuilles imprimées utilisent des en-têtes groupés en hébreu et en français, inspirés du classeur. Les colonnes supplémentaires pour Rav Mazouz et Ich Matsliah restent présentes ; la version sur deux pages conserve les groupes et améliore la lisibilité.
+
+## Applications mobiles
+
+Les projets Android et iOS et le workflow de création d'un APK de test et d'un IPA iOS non signé pour LiveContainer sont décrits dans [MOBILE.md](MOBILE.md). Ils nécessitent respectivement le SDK Android et Xcode ; les fichiers générés doivent être testés sur appareil.
