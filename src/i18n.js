@@ -28,7 +28,7 @@ export function translateTree(root, language) {
  const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
  while(walker.nextNode()) {
    const node=walker.currentNode;
-   if(node.parentElement?.closest('.hill-list, .month-hebrew, .date-text, .day-name, .month-place, .search-results')) continue;
+   if(node.parentElement?.closest('.hill-list, .month-hebrew, .date-text, .day-name, .month-place, .search-results, .group-he, .group-fr')) continue;
    const text=node.nodeValue, trimmed=text.trim();
    if(!trimmed) continue;
    const translated=translate(trimmed,language);

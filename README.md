@@ -37,3 +37,5 @@ La mise en page est adaptée aux iPhone. Le bouton « Mode compact » affiche le
 Pour Rabbénou Tam selon Rav Posen, la nuit est le symétrique de l'aube à 16,1° autour du milieu entre le lever et le coucher ; le Chéma correspondant utilise la même journée. L'option Rav Mazouz du classeur utilise une aube 72 minutes fixes avant le lever, les téfilin six minutes fixes plus tard et une nuit symétrique autour du milieu du jour ; le Chéma associé est calculé sur cette journée. Le Nets Ich Matsliah utilise le centre du soleil à 0,3° sous l'horizon, sans ajustement d'altitude, conformément à la feuille correspondante. Ces horaires figurent dans le détail et les tableaux mensuels ; les différences de modèles astronomiques et d'arrondis peuvent produire de légers écarts avec le classeur. Ils ne remplacent pas une décision rabbinique.
 
 Les tests de ces formules se lancent avec `npm test`.
+
+Les feuilles imprimées utilisent des en-têtes groupés en hébreu et en français, inspirés du classeur. Les colonnes supplémentaires pour Rav Mazouz et Ich Matsliah restent présentes ; la version sur deux pages conserve les groupes et améliore la lisibilité.
